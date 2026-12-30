@@ -1,10 +1,12 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import csv
 import io
 import json
+import os
 import sys
 import time
+import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -19,6 +21,7 @@ if str(ROOT) not in sys.path:
 MODELS_DIR = ROOT / "artifacts" / "models"
 REPORTS_DIR = ROOT / "artifacts" / "reports"
 DATA_DIR = ROOT / "data"
+FALLBACK_DATA_DIR = ROOT / "ocean-samples"
 
 from yolo import (
     MARINE_6_SPECIES,
@@ -199,6 +202,43 @@ st.markdown(
 )
 
 
+def _get_secret_or_env(key: str) -> str:
+    val = os.environ.get(key, "").strip()
+    if val:
+        return val
+    try:
+        return str(st.secrets.get(key, "")).strip()
+    except Exception:
+        return ""
+
+
+def _download_weight(env_key: str, default_name: str) -> Path | None:
+    url = _get_secret_or_env(env_key)
+    if not url:
+        return None
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    filename = Path(url.split("?")[0]).name or default_name
+    if not filename.endswith((".pt", ".pth", ".onnx")):
+        filename = default_name
+    target = MODELS_DIR / filename
+    if target.exists() and target.stat().st_size > 0:
+        return target
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "OceanLens/1.0"})
+        with urllib.request.urlopen(req, timeout=120) as resp, target.open("wb") as out:
+            out.write(resp.read())
+        return target
+    except Exception:
+        if target.exists():
+            target.unlink(missing_ok=True)
+        return None
+
+
+def ensure_remote_weights() -> None:
+    _download_weight("OL_YOLO_WEIGHTS_URL", "marine_yolo_best.pt")
+    _download_weight("OL_CLS_WEIGHTS_URL", "marine_classifier_best.pt")
+
+
 def load_json_report(filename: str) -> dict[str, Any] | list[Any] | None:
     path = REPORTS_DIR / filename
     if not path.exists():
@@ -221,6 +261,7 @@ def map_label(raw_label: str, label_map: dict[str, str]) -> str:
 
 
 def list_weights() -> tuple[list[Path], list[Path]]:
+    ensure_remote_weights()
     files: list[Path] = []
     for folder in (MODELS_DIR, ROOT):
         if folder.exists():
@@ -257,14 +298,20 @@ def cached_yolo(weights_str: str | None, force_reload: bool = False):
 
 def discover_samples(limit: int = 120) -> list[Path]:
     exts = {".jpg", ".jpeg", ".png", ".webp"}
-    if not DATA_DIR.exists():
-        return []
+    folders = [DATA_DIR] if DATA_DIR.exists() else []
     samples: list[Path] = []
-    for path in sorted(DATA_DIR.rglob("*")):
-        if path.is_file() and path.suffix.lower() in exts:
-            samples.append(path)
-            if len(samples) >= limit:
-                break
+    for folder in folders:
+        for path in sorted(folder.rglob("*")):
+            if path.is_file() and path.suffix.lower() in exts:
+                samples.append(path)
+                if len(samples) >= limit:
+                    return samples
+    if not samples and FALLBACK_DATA_DIR.exists():
+        for path in sorted(FALLBACK_DATA_DIR.rglob("*")):
+            if path.is_file() and path.suffix.lower() in exts:
+                samples.append(path)
+                if len(samples) >= limit:
+                    break
     return samples
 
 
@@ -381,7 +428,6 @@ det_weights, cls_weights = list_weights()
 det_map = {p.name: str(p) for p in det_weights}
 cls_map = {p.name: str(p) for p in cls_weights}
 
-# --- Sidebar Navigation & Overlay Controls ---
 with st.sidebar:
     st.markdown("## 🌊 OceanLens")
     st.caption("Marine Detection & Classification Studio")
@@ -393,14 +439,13 @@ with st.sidebar:
     show_labels = st.toggle("Show Labels", value=True)
     show_conf = st.toggle("Show Confidence", value=True, disabled=not show_labels)
     line_width = st.slider("Red Box Stroke", 1, 8, 3)
-    if st.button("Reload Checkpoints", use_container_width=True):
+    if st.button("Reload Checkpoints", width="stretch"):
         st.cache_resource.clear()
         st.session_state["force_reload"] = True
         st.rerun()
 
 force_reload = bool(st.session_state.pop("force_reload", False))
 
-# --- Front Controls Deck ---
 with st.expander("🎛️ Inference & Model Controls", expanded=True):
     c1, c2, c3, c4, c5 = st.columns([1.4, 1.4, 1, 1, 1])
     det_choice = c1.selectbox("Detector Weight", ["Auto"] + list(det_map.keys()), index=0)
@@ -432,7 +477,6 @@ with st.expander("🎛️ Inference & Model Controls", expanded=True):
         f"Detector: `{det_resolved}` · Classifier: `{cls_resolved}` · Annotations: `Red (#FF2A2A)`"
     )
 
-# --- Mission Control ---
 if view == "Mission Control":
     st.markdown(
         f"""
@@ -446,11 +490,12 @@ if view == "Mission Control":
     )
 
     samples = discover_samples(limit=500)
+    sample_src = "data/" if DATA_DIR.exists() and any(DATA_DIR.rglob("*")) else "ocean-samples/"
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Reference Taxa", len(MARINE_6_SPECIES), "6-species schema")
     m2.metric("Detector Weights", len(det_weights), det_resolved)
     m3.metric("Classifier Weights", len(cls_weights), cls_resolved)
-    m4.metric("Dataset Frames", len(samples), "data/")
+    m4.metric("Dataset Frames", len(samples), sample_src)
 
     s1, s2, s3 = st.columns(3)
     s1.markdown(
@@ -474,7 +519,7 @@ if view == "Mission Control":
     with t1:
         yolo_data = load_json_report("yolo_metrics.json")
         if isinstance(yolo_data, list) and yolo_data:
-            st.dataframe(yolo_data, use_container_width=True, hide_index=True, height=260)
+            st.dataframe(yolo_data, width="stretch", hide_index=True, height=260)
         else:
             st.info("No `yolo_metrics.json` found under `artifacts/reports/`.")
 
@@ -496,25 +541,24 @@ if view == "Mission Control":
                         "Checkpoint": Path(str(val.get("checkpoint", ""))).name,
                     }
                 )
-            st.dataframe(rows, use_container_width=True, hide_index=True, height=280)
+            st.dataframe(rows, width="stretch", hide_index=True, height=280)
         else:
             st.info("No `cls_all_train_summary.json` found under `artifacts/reports/`.")
 
     with t3:
         cm_data = load_json_report("classification_metrics.json")
         if isinstance(cm_data, list) and cm_data:
-            st.dataframe(cm_data, use_container_width=True, hide_index=True, height=280)
+            st.dataframe(cm_data, width="stretch", hide_index=True, height=280)
         elif isinstance(cm_data, dict) and cm_data:
-            st.dataframe([cm_data], use_container_width=True, hide_index=True, height=280)
+            st.dataframe([cm_data], width="stretch", hide_index=True, height=280)
         else:
             fallback = derive_classification_metrics()
             if fallback:
                 st.caption("Showing derived summary metrics (standalone `classification_metrics.json` not yet written).")
-                st.dataframe(fallback, use_container_width=True, hide_index=True, height=280)
+                st.dataframe(fallback, width="stretch", hide_index=True, height=280)
             else:
                 st.info("No `classification_metrics.json` found under `artifacts/reports/`.")
 
-# --- Detection Lab ---
 elif view == "Detection Lab":
     st.markdown(
         """
@@ -553,7 +597,7 @@ elif view == "Detection Lab":
             image = Image.open(ROOT / chosen).convert("RGB")
             source_name = Path(chosen).name
         else:
-            st.info("No sample frames discovered under `data/`.")
+            st.info("No sample frames discovered under `data/` or `ocean-samples/`.")
 
     if image is not None:
         yolo_model = cached_yolo(yolo_arg, force_reload=force_reload)
@@ -594,7 +638,7 @@ elif view == "Detection Lab":
                 f"No targets above confidence `{conf:.2f}` on **{source_name}**. "
                 "Lower confidence or switch sample frames."
             )
-            st.image(image, caption=f"{source_name} (0 detections)", use_container_width=True)
+            st.image(image, caption=f"{source_name} (0 detections)", width="stretch")
             if HAS_CLASSIFIER:
                 fallback_cls = predict_classification(image, top_k=6, weights_path=cls_arg)
                 preds = fallback_cls.get("predictions", [])
@@ -602,7 +646,7 @@ elif view == "Detection Lab":
                     for p in preds:
                         p["mapped_label"] = map_label(str(p.get("label", "")), label_map)
                     st.markdown("#### Whole-Frame Classifier Fallback")
-                    st.dataframe(preds, use_container_width=True, hide_index=True)
+                    st.dataframe(preds, width="stretch", hide_index=True)
         else:
             available_labels = sorted(
                 {get_detection_label(d, label_map) for d in detections}
@@ -619,9 +663,7 @@ elif view == "Detection Lab":
                 d for d in detections if get_detection_label(d, label_map) in selected_labels
             ]
             rows = build_detection_rows(filtered, label_map)
-            mean_score = (
-                sum(r["score"] for r in rows) / len(rows) if rows else 0.0
-            )
+            mean_score = sum(r["score"] for r in rows) / len(rows) if rows else 0.0
 
             k1, k2, k3, k4 = st.columns(4)
             k1.metric("Targets", len(filtered), f"raw {len(detections)}")
@@ -640,14 +682,14 @@ elif view == "Detection Lab":
 
             if show_compare:
                 c_orig, c_ann = st.columns(2)
-                c_orig.image(image, caption="Original Frame", use_container_width=True)
-                c_ann.image(annotated, caption="Annotated Frame", use_container_width=True)
+                c_orig.image(image, caption="Original Frame", width="stretch")
+                c_ann.image(annotated, caption="Annotated Frame", width="stretch")
             else:
                 left, right = st.columns([1.55, 1.0])
-                left.image(annotated, caption=source_name, use_container_width=True)
+                left.image(annotated, caption=source_name, width="stretch")
                 with right:
                     st.markdown("#### Detections Table")
-                    st.dataframe(rows, use_container_width=True, hide_index=True, height=440)
+                    st.dataframe(rows, width="stretch", hide_index=True, height=440)
 
             png_buf = io.BytesIO()
             annotated.save(png_buf, format="PNG")
@@ -657,21 +699,21 @@ elif view == "Detection Lab":
                 png_buf.getvalue(),
                 f"{Path(source_name).stem}_oceanlens.png",
                 "image/png",
-                use_container_width=True,
+                width="stretch",
             )
             d2.download_button(
                 "Download CSV",
                 to_csv(rows),
                 f"{Path(source_name).stem}_oceanlens.csv",
                 "text/csv",
-                use_container_width=True,
+                width="stretch",
             )
             d3.download_button(
                 "Download JSON",
                 json.dumps(rows, indent=2),
                 f"{Path(source_name).stem}_oceanlens.json",
                 "application/json",
-                use_container_width=True,
+                width="stretch",
             )
 
             if show_crops and filtered:
@@ -684,10 +726,9 @@ elif view == "Detection Lab":
                     cols[(idx - 1) % len(cols)].image(
                         crop,
                         caption=f"#{idx} · {lbl} ({scr:.2f})",
-                        use_container_width=True,
+                        width="stretch",
                     )
 
-# --- Species Classifier ---
 elif view == "Species Classifier":
     st.markdown(
         """
@@ -712,17 +753,16 @@ elif view == "Species Classifier":
                 p["mapped_label"] = map_label(str(p.get("label", "")), label_map)
 
             c1, c2 = st.columns([1, 1.35])
-            c1.image(img, caption=uploaded.name, use_container_width=True)
+            c1.image(img, caption=uploaded.name, width="stretch")
             with c2:
                 st.caption(f"Architecture: `{result.get('arch')}` · Checkpoint: `{result.get('weights')}`")
-                st.dataframe(preds, use_container_width=True, hide_index=True, height=300)
+                st.dataframe(preds, width="stretch", hide_index=True, height=300)
                 if preds:
                     st.bar_chart(
                         {f"{p['mapped_label']} ({p['label']})": p["confidence"] for p in preds},
                         height=200,
                     )
 
-# --- Batch & Exports ---
 elif view == "Batch & Exports":
     st.markdown(
         """
@@ -779,7 +819,7 @@ elif view == "Batch & Exports":
             grid[idx % 3].image(
                 annotated,
                 caption=f"{file_obj.name} · {len(dets)} targets",
-                use_container_width=True,
+                width="stretch",
             )
 
             png_buf = io.BytesIO()
@@ -800,7 +840,7 @@ elif view == "Batch & Exports":
             )
             progress.progress((idx + 1) / len(files))
 
-        st.dataframe(summary_rows, use_container_width=True, hide_index=True, height=340)
+        st.dataframe(summary_rows, width="stretch", hide_index=True, height=340)
         zip_items.append(("summary.json", json.dumps(summary_rows, indent=2).encode("utf-8")))
         st.download_button(
             "Download Batch ZIP",
