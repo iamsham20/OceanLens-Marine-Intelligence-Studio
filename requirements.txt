@@ -7,3 +7,5 @@ pillow
 numpy
 pandas
 plotly
+libgl1
+libglib2.0-0
