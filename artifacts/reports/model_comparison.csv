@@ -1,0 +1,4 @@
+model,split,accuracy_or_mAP50,macro_f1_or_mAP50_95,precision,recall
+ResNet-50 (cls),test,0.7529,0.844,0.8467,0.8483
+YOLOv8n (det),val,0.7821,0.4926,0.8468,0.6667
+YOLOv8n (det),test,0.8614,0.5719,0.9248,0.7222

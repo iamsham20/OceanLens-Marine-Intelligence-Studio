@@ -1,0 +1,6 @@
+model,test_acc,test_macro_precision,test_macro_recall,test_macro_f1,val_best_f1,train_time_sec,checkpoint
+resnet50,0.7315,0.809,0.8293,0.8176,,,c:\Users\acer\Desktop\Oceanlens\artifacts\models\best_resnet50.pt
+mobilenet_v2,0.715,0.7946,0.8162,0.8023,0.7509,564.4,c:\Users\acer\Desktop\Oceanlens\artifacts\models\best_mobilenet_v2.pt
+densenet121,0.7035,0.7914,0.7971,0.7897,0.7375,1348.92,c:\Users\acer\Desktop\Oceanlens\artifacts\models\best_densenet121.pt
+efficientnet_b0,0.7035,0.7679,0.8058,0.7763,0.7374,549.25,c:\Users\acer\Desktop\Oceanlens\artifacts\models\best_efficientnet_b0.pt
+custom_cnn,0.6145,0.6464,0.6894,0.6556,,,c:\Users\acer\Desktop\Oceanlens\artifacts\models\best_custom_cnn.pt

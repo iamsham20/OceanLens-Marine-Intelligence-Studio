@@ -1,0 +1,27 @@
+{
+  "mobilenet_v2": {
+    "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_mobilenet_v2.pt",
+    "history_file": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\reports\\mobilenet_v2_train_history.json",
+    "train_time_sec": 564.4,
+    "best_val_f1": 0.7509,
+    "best_val_loss": 0.6925,
+    "epochs_run": 3
+  },
+  "efficientnet_b0": {
+    "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_efficientnet_b0.pt",
+    "history_file": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\reports\\efficientnet_b0_train_history.json",
+    "train_time_sec": 549.25,
+    "best_val_f1": 0.7374,
+    "best_val_loss": 0.7197,
+    "epochs_run": 3
+  },
+  "densenet121": {
+    "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_densenet121.pt",
+    "history_file": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\reports\\densenet121_train_history.json",
+    "train_time_sec": 1348.92,
+    "best_val_f1": 0.7375,
+    "best_val_loss": 0.8969,
+    "epochs_run": 3
+  },
+  "best_overall": "mobilenet_v2"
+}

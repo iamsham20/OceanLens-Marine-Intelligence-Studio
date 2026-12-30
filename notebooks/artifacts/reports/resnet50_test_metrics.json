@@ -1,0 +1,66 @@
+{
+  "model": "ResNet",
+  "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_classifier.pt",
+  "test_samples": 607,
+  "accuracy": 0.7529,
+  "macro_precision": 0.8467,
+  "macro_recall": 0.8483,
+  "macro_f1": 0.844,
+  "per_class": {
+    "0": {
+      "precision": 0.49732620320855614,
+      "recall": 0.6458333333333334,
+      "f1-score": 0.5619335347432024,
+      "support": 144.0
+    },
+    "1": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 20.0
+    },
+    "2": {
+      "precision": 0.96,
+      "recall": 0.9896907216494846,
+      "f1-score": 0.9746192893401016,
+      "support": 97.0
+    },
+    "3": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 71.0
+    },
+    "4": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 52.0
+    },
+    "5": {
+      "precision": 0.9743589743589743,
+      "recall": 0.9620253164556962,
+      "f1-score": 0.9681528662420382,
+      "support": 79.0
+    },
+    "class_0": {
+      "precision": 0.494949494949495,
+      "recall": 0.3402777777777778,
+      "f1-score": 0.40329218106995884,
+      "support": 144.0
+    },
+    "accuracy": 0.7528830313014827,
+    "macro avg": {
+      "precision": 0.8466620960738608,
+      "recall": 0.8482610213166132,
+      "f1-score": 0.8439996959136143,
+      "support": 607.0
+    },
+    "weighted avg": {
+      "precision": 0.751206028845335,
+      "recall": 0.7528830313014827,
+      "f1-score": 0.7463173815094004,
+      "support": 607.0
+    }
+  }
+}

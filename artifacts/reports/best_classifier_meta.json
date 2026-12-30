@@ -1,0 +1,10 @@
+{
+  "model": "resnet50",
+  "test_acc": 0.7315,
+  "test_macro_precision": 0.809,
+  "test_macro_recall": 0.8293,
+  "test_macro_f1": 0.8176,
+  "val_best_f1": NaN,
+  "train_time_sec": NaN,
+  "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_resnet50.pt"
+}

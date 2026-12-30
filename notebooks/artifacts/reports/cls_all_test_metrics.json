@@ -1,0 +1,52 @@
+[
+  {
+    "model": "resnet50",
+    "test_acc": 0.7315,
+    "test_macro_precision": 0.809,
+    "test_macro_recall": 0.8293,
+    "test_macro_f1": 0.8176,
+    "val_best_f1": NaN,
+    "train_time_sec": NaN,
+    "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_resnet50.pt"
+  },
+  {
+    "model": "mobilenet_v2",
+    "test_acc": 0.715,
+    "test_macro_precision": 0.7946,
+    "test_macro_recall": 0.8162,
+    "test_macro_f1": 0.8023,
+    "val_best_f1": 0.7509,
+    "train_time_sec": 564.4,
+    "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_mobilenet_v2.pt"
+  },
+  {
+    "model": "densenet121",
+    "test_acc": 0.7035,
+    "test_macro_precision": 0.7914,
+    "test_macro_recall": 0.7971,
+    "test_macro_f1": 0.7897,
+    "val_best_f1": 0.7375,
+    "train_time_sec": 1348.92,
+    "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_densenet121.pt"
+  },
+  {
+    "model": "efficientnet_b0",
+    "test_acc": 0.7035,
+    "test_macro_precision": 0.7679,
+    "test_macro_recall": 0.8058,
+    "test_macro_f1": 0.7763,
+    "val_best_f1": 0.7374,
+    "train_time_sec": 549.25,
+    "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_efficientnet_b0.pt"
+  },
+  {
+    "model": "custom_cnn",
+    "test_acc": 0.6145,
+    "test_macro_precision": 0.6464,
+    "test_macro_recall": 0.6894,
+    "test_macro_f1": 0.6556,
+    "val_best_f1": NaN,
+    "train_time_sec": NaN,
+    "checkpoint": "c:\\Users\\acer\\Desktop\\Oceanlens\\artifacts\\models\\best_custom_cnn.pt"
+  }
+]
