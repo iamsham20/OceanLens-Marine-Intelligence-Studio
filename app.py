@@ -235,8 +235,13 @@ def _download_weight(env_key: str, default_name: str) -> Path | None:
 
 
 def ensure_remote_weights() -> None:
-    _download_weight("OL_YOLO_WEIGHTS_URL", "marine_yolo_best.pt")
-    _download_weight("OL_CLS_WEIGHTS_URL", "marine_classifier_best.pt")
+    _download_weight("OL_YOLO_WEIGHTS_URL", "best_yolov8n.pt")
+    _download_weight("OL_CLS_WEIGHTS_URL", "best_mobilenet_v2.pt")
+    _download_weight("OL_BEST_CLASSIFIER_URL", "best_classifier.pt")
+    _download_weight("OL_CUSTOM_CNN_URL", "best_custom_cnn.pt")
+    _download_weight("OL_DENSENET121_URL", "best_densenet121.pt")
+    _download_weight("OL_EFFICIENTNET_B0_URL", "best_efficientnet_b0.pt")
+    _download_weight("OL_RESNET50_URL", "best_resnet50.pt")
 
 
 def load_json_report(filename: str) -> dict[str, Any] | list[Any] | None:
@@ -285,7 +290,15 @@ def list_weights() -> tuple[list[Path], list[Path]]:
         for p in unique
         if any(
             k in p.stem.lower()
-            for k in ("mobilenet", "efficientnet", "densenet", "cls", "classifier", "resnet")
+            for k in (
+                "mobilenet",
+                "efficientnet",
+                "densenet",
+                "cls",
+                "classifier",
+                "resnet",
+                "custom_cnn",
+            )
         )
     ]
     return det_files or unique, cls_files or unique
