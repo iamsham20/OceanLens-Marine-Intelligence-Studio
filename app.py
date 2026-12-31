@@ -309,22 +309,21 @@ def cached_yolo(weights_str: str | None, force_reload: bool = False):
     return get_yolo_model(force_reload=force_reload, weights_path=weights_str or None)
 
 
-def discover_samples(limit: int = 120) -> list[Path]:
+def discover_samples(limit: int = 500) -> list[Path]:
     exts = {".jpg", ".jpeg", ".png", ".webp"}
-    folders = [DATA_DIR] if DATA_DIR.exists() else []
+    folders = [f for f in (DATA_DIR, FALLBACK_DATA_DIR) if f.exists()]
     samples: list[Path] = []
+    seen: set[Path] = set()
     for folder in folders:
         for path in sorted(folder.rglob("*")):
             if path.is_file() and path.suffix.lower() in exts:
+                resolved = path.resolve()
+                if resolved in seen:
+                    continue
+                seen.add(resolved)
                 samples.append(path)
                 if len(samples) >= limit:
                     return samples
-    if not samples and FALLBACK_DATA_DIR.exists():
-        for path in sorted(FALLBACK_DATA_DIR.rglob("*")):
-            if path.is_file() and path.suffix.lower() in exts:
-                samples.append(path)
-                if len(samples) >= limit:
-                    break
     return samples
 
 
@@ -503,7 +502,15 @@ if view == "Mission Control":
     )
 
     samples = discover_samples(limit=500)
-    sample_src = "data/" if DATA_DIR.exists() and any(DATA_DIR.rglob("*")) else "ocean-samples/"
+    has_data = DATA_DIR.exists() and any(DATA_DIR.rglob("*"))
+    has_fallback = FALLBACK_DATA_DIR.exists() and any(FALLBACK_DATA_DIR.rglob("*"))
+    if has_data and has_fallback:
+        sample_src = "data/ + ocean-samples/"
+    elif has_data:
+        sample_src = "data/"
+    else:
+        sample_src = "ocean-samples/"
+
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Reference Taxa", len(MARINE_6_SPECIES), "6-species schema")
     m2.metric("Detector Weights", len(det_weights), det_resolved)
@@ -584,7 +591,7 @@ elif view == "Detection Lab":
     )
 
     top_l, top_r = st.columns([1.2, 1.8])
-    samples = discover_samples()
+    samples = discover_samples(limit=500)
     source = top_l.segmented_control(
         "Source",
         ["Upload", "Samples"],
